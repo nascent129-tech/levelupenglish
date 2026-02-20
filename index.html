@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level Up English – Practice Mode</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F8F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F3EFE9;
+    --accent: #4A7C59;
+    --accent-light: #E8F2EC;
+    --accent2: #C17A3A;
+    --text: #1A1A1A;
+    --text-muted: #7A7068;
+    --correct: #2E7D32;
+    --correct-bg: #E8F5E9;
+    --wrong: #C62828;
+    --wrong-bg: #FFEBEE;
+    --border: #E0D9D0;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 60px;
+  }
+
+  /* Header */
+  header {
+    width: 100%;
+    max-width: 680px;
+    padding: 36px 0 24px;
+    text-align: center;
+  }
+  header .subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 40px);
+    color: var(--text);
+    line-height: 1.1;
+  }
+  header .byline {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* Score Bar */
+  .score-bar {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .score-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .score-pill span.val { color: var(--text); font-weight: 600; }
+  .score-pill.correct-pill .val { color: var(--correct); }
+  .score-pill.wrong-pill .val { color: var(--wrong); }
+
+  /* Progress */
+  .progress-wrap {
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 24px;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #6BAF7C);
+    border-radius: 10px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* Card */
+  .card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 36px;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-badge {
+    display: inline-block;
+    background: var(--surface2);
+    color: var(--accent2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 50px;
+    margin-bottom: 14px;
+  }
+
+  .q-number {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .q-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(17px, 3vw, 21px);
+    line-height: 1.55;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+
+  /* Choices */
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    background: transparent;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .choice:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .choice.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .choice.correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+  .choice.wrong {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+  }
+  .choice.disabled { cursor: default; }
+
+  .choice-letter {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .choice.selected .choice-letter {
+    background: var(--accent);
+    color: white;
+  }
+  .choice.correct .choice-letter {
+    background: var(--correct);
+    color: white;
+  }
+  .choice.wrong .choice-letter {
+    background: var(--wrong);
+    color: white;
+  }
+
+  /* Feedback */
+  .feedback {
+    display: none;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 24px;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback.visible { display: block; }
+  .feedback.correct-fb {
+    background: var(--correct-bg);
+    border: 1px solid #A5D6A7;
+  }
+  .feedback.wrong-fb {
+    background: var(--wrong-bg);
+    border: 1px solid #EF9A9A;
+  }
+  .feedback-title {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .feedback.correct-fb .feedback-title { color: var(--correct); }
+  .feedback.wrong-fb .feedback-title { color: var(--wrong); }
+
+  .explanation-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .explanation-list li {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text);
+    padding-left: 20px;
+    position: relative;
+  }
+  .explanation-list li::before {
+    content: attr(data-icon);
+    position: absolute;
+    left: 0;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 13px 26px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s ease;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #3d6b4c; transform: translateY(-1px); }
+  .btn-primary:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+    cursor: default;
+    transform: none;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+  }
+  .btn-secondary:hover { background: var(--accent-light); transform: translateY(-1px); }
+
+  /* Results screen */
+  .results {
+    display: none;
+    width: 100%;
+    max-width: 680px;
+    text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+  .results.visible { display: block; }
+
+  .results-card {
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 48px 36px;
+  }
+  .results-emoji {
+    font-size: 60px;
+    margin-bottom: 16px;
+  }
+  .results-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  .results-sub {
+    color: var(--text-muted);
+    margin-bottom: 36px;
+    font-size: 15px;
+  }
+  .results-score {
+    font-size: 72px;
+    font-family: 'DM Serif Display', serif;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .results-score-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 36px;
+  }
+  .results-stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 14px;
+    padding: 16px 28px;
+    min-width: 120px;
+  }
+  .stat-box .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-box .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .stat-correct .stat-val { color: var(--correct); }
+  .stat-wrong .stat-val { color: var(--wrong); }
+
+  @media (max-width: 480px) {
+    .card { padding: 24px 20px; }
+    .btn { padding: 12px 20px; }
+    .results-card { padding: 36px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="subtitle">Practice Mode</div>
+  <h1>Level Up English</h1>
+  <div class="byline">by Kru Jaa</div>
+</header>
+
+<div class="score-bar">
+  <div class="score-pill correct-pill">✅ Correct: <span class="val" id="correct-count">0</span></div>
+  <div class="score-pill wrong-pill">❌ Wrong: <span class="val" id="wrong-count">0</span></div>
+  <div class="score-pill" style="margin-left:auto">📝 <span class="val" id="remain-count">50</span> left</div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span id="progress-text">Question 1 of 50</span>
+    <span id="progress-pct">0%</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="card" id="quiz-card">
+  <div class="section-badge" id="section-badge">Section 1</div>
+  <div class="q-number" id="q-number">Question 1 of 50</div>
+  <div class="q-text" id="q-text"></div>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback">
+    <div class="feedback-title" id="feedback-title"></div>
+    <ul class="explanation-list" id="explanation-list"></ul>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="check-btn" onclick="checkAnswer()">Check Answer</button>
+    <button class="btn btn-secondary" id="next-btn" style="display:none" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<div class="results" id="results">
+  <div class="results-card">
+    <div class="results-emoji" id="results-emoji">🎉</div>
+    <div class="results-title">Quiz Complete!</div>
+    <div class="results-sub">Here's how you did on all 50 questions</div>
+    <div class="results-score" id="final-score">0%</div>
+    <div class="results-score-sub">Final Score</div>
+    <div class="results-stats">
+      <div class="stat-box stat-correct">
+        <div class="stat-val" id="res-correct">0</div>
+        <div class="stat-label">Correct</div>
+      </div>
+      <div class="stat-box stat-wrong">
+        <div class="stat-val" id="res-wrong">0</div>
+        <div class="stat-label">Incorrect</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="res-skipped" style="color:var(--accent2)">0</div>
+        <div class="stat-label">Skipped</div>
+      </div>
+    </div>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-primary" onclick="restartQuiz()">🔄 Restart Quiz</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // SECTION 1: Vocabulary in Context
+  { section: "Section 1 · Vocabulary in Context", q: "My little brother is so ______. He always makes everyone laugh with his silly jokes.", choices: ["shy","annoying","funny","quiet"], answer: 2, explanations: ["✅ C (funny) — 'Makes everyone laugh' directly shows he is funny.","✘ A (shy) — Shy means avoiding attention; unrelated to joke-telling.","✘ B (annoying) — Annoying causes irritation, not laughter.","✘ D (quiet) — Quiet means not talking much; doesn't describe someone who tells jokes."] },
+  { section: "Section 1 · Vocabulary in Context", q: "I forgot to ______ my phone before bed, so now it's completely dead.", choices: ["connect","update","delete","charge"], answer: 3, explanations: ["✅ D (charge) — When a phone is 'dead' (no battery), the cause is forgetting to charge it.","✘ A (connect) — Forgetting to connect a phone doesn't affect its battery level.","✘ B (update) — Forgetting a software update doesn't kill battery.","✘ C (delete) — Deleting apps is unrelated to the phone being dead."] },
+  { section: "Section 1 · Vocabulary in Context", q: "She felt really ______ after she failed her math test, even though she had studied hard.", choices: ["excited","disappointed","relieved","proud"], answer: 1, explanations: ["✅ B (disappointed) — Failing after hard work causes disappointment — sadness at an unexpected bad result.","✘ A (excited) — Excitement is positive; failing a test is a negative outcome.","✘ C (relieved) — Relief happens when worry ends; failing a test creates new worry.","✘ D (proud) — Pride comes from success, not failure."] },
+  { section: "Section 1 · Vocabulary in Context", q: "The school cafeteria was so ______ during lunch that we could barely hear each other.", choices: ["noisy","empty","peaceful","boring"], answer: 0, explanations: ["✅ A (noisy) — 'Could barely hear each other' means there was a lot of noise.","✘ B (empty) — An empty cafeteria wouldn't produce noise that blocks conversation.","✘ C (peaceful) — Peaceful means calm and quiet — the exact opposite.","✘ D (boring) — Boring describes a lack of interest, not a sound level."] },
+  { section: "Section 1 · Vocabulary in Context", q: "Tom is great at ______ problems. He always finds a solution quickly.", choices: ["making","creating","solving","ignoring"], answer: 2, explanations: ["✅ C (solving) — 'Solving problems' is the standard collocation for finding solutions.","✘ A (making) — 'Making problems' means causing them, not fixing them.","✘ B (creating) — 'Creating problems' also means causing trouble.","✘ D (ignoring) — Ignoring means not dealing with them — opposite of finding a solution."] },
+  { section: "Section 1 · Vocabulary in Context", q: "My dog always gets ______ when I come home — he runs around and wags his tail.", choices: ["angry","excited","scared","tired"], answer: 1, explanations: ["✅ B (excited) — Running around and wagging the tail are classic signs of excitement in dogs.","✘ A (angry) — An angry dog typically growls or barks aggressively.","✘ C (scared) — A scared dog hides or cowers, not wags its tail happily.","✘ D (tired) — A tired dog would rest, not run around."] },
+  { section: "Section 1 · Vocabulary in Context", q: "Can you ______ the volume? I can't hear the video properly.", choices: ["turn up","turn down","switch off","plug in"], answer: 0, explanations: ["✅ A (turn up) — 'Turn up the volume' means to increase the sound so you can hear better.","✘ B (turn down) — Turn down means decrease the volume — the opposite of what's needed.","✘ C (switch off) — Switching off stops sound completely.","✘ D (plug in) — Plugging in connects a device; doesn't adjust sound."] },
+  { section: "Section 1 · Vocabulary in Context", q: "She is very ______. She never shares her food, money, or time with anyone.", choices: ["generous","helpful","patient","selfish"], answer: 3, explanations: ["✅ D (selfish) — A selfish person thinks only of themselves and doesn't share.","✘ A (generous) — Generous is the opposite — someone who gives freely.","✘ B (helpful) — Helpful means assisting others, which she clearly doesn't do.","✘ C (patient) — Patient means waiting calmly; unrelated to sharing."] },
+  { section: "Section 1 · Vocabulary in Context", q: "I usually ______ social media for about an hour before I sleep.", choices: ["search","scroll","write","upload"], answer: 1, explanations: ["✅ B (scroll) — 'Scroll through social media' is the natural modern phrase for casual browsing.","✘ A (search) — Searching implies looking for something specific, not casual browsing.","✘ C (write) — Writing on social media means posting content, not browsing.","✘ D (upload) — Uploading means posting files; not the same as browsing."] },
+  { section: "Section 1 · Vocabulary in Context", q: "My best friend always ______ my secrets. She never tells anyone.", choices: ["breaks","loses","keeps","shares"], answer: 2, explanations: ["✅ C (keeps) — 'Keep a secret' is a fixed English expression meaning not to reveal it.","✘ A (breaks) — 'Break a secret' is not standard English.","✘ B (loses) — Losing a secret doesn't make contextual sense.","✘ D (shares) — Sharing a secret means telling it to others — contradicts 'never tells anyone.'"] },
+  { section: "Section 1 · Vocabulary in Context", q: "I need to ______ some money from my savings to buy a new bicycle.", choices: ["lend","spend","earn","withdraw"], answer: 3, explanations: ["✅ D (withdraw) — Taking money out of a savings account is called withdrawing.","✘ A (lend) — Lending means giving money to someone else temporarily.","✘ B (spend) — Spending is using money to buy things, not taking it from savings first.","✘ C (earn) — Earning means receiving money for work; doesn't fit using savings."] },
+  { section: "Section 1 · Vocabulary in Context", q: "He looked very ______ when he got on stage — his hands were shaking and his face was pale.", choices: ["confident","nervous","bored","proud"], answer: 1, explanations: ["✅ B (nervous) — Shaking hands and a pale face are physical signs of nervousness.","✘ A (confident) — Confidence shows in steady, relaxed body language — the opposite.","✘ C (bored) — Boredom shows in disengagement, not physical shaking.","✘ D (proud) — Pride is a positive feeling; unrelated to the anxious signs described."] },
+  { section: "Section 1 · Vocabulary in Context", q: "We had to ______ our picnic because of the heavy rain.", choices: ["call off","set off","take off","put off"], answer: 0, explanations: ["✅ A (call off) — 'Call off' means to cancel an event completely.","✘ B (set off) — 'Set off' means to begin a journey.","✘ C (take off) — 'Take off' means to remove something or for a plane to leave the ground.","✘ D (put off) — 'Put off' means to postpone (delay), not to cancel."] },
+  { section: "Section 1 · Vocabulary in Context", q: "The teacher asked the students to ______ their textbooks to page 45.", choices: ["look at","flip out","turn to","open"], answer: 3, explanations: ["✅ D (open) — 'Open your textbooks to page 45' is the natural and correct classroom instruction.","✘ A (look at) — 'Look at' cannot be followed by 'to page 45'; the correct collocation is 'open to page 45.'","✘ B (flip out) — 'Flip out' is an informal phrase meaning to become very upset.","✘ C (turn to) — 'Turn to their textbooks to page 45' is grammatically awkward because 'to' appears twice."] },
+  { section: "Section 1 · Vocabulary in Context", q: "That movie was so ______. I almost fell asleep halfway through!", choices: ["thrilling","surprising","dull","confusing"], answer: 2, explanations: ["✅ C (dull) — 'Almost fell asleep' means the movie was uninteresting and boring (dull).","✘ A (thrilling) — Thrilling movies keep you awake and on the edge of your seat.","✘ B (surprising) — A surprising movie has unexpected moments that keep you engaged.","✘ D (confusing) — Confusing means hard to understand, not necessarily boring."] },
+  { section: "Section 1 · Vocabulary in Context", q: "She ______ her little sister by teaching her how to ride a bike.", choices: ["encouraged","frightened","ignored","disappointed"], answer: 0, explanations: ["✅ A (encouraged) — Teaching and supporting someone in a new skill is a form of encouragement.","✘ B (frightened) — To frighten means to scare; teaching a skill is not scary in this context.","✘ C (ignored) — Ignoring means paying no attention; teaching is the opposite.","✘ D (disappointed) — Disappointing means letting someone down; teaching helps them succeed."] },
+  { section: "Section 1 · Vocabulary in Context", q: "The coffee was ______ hot that I burned my tongue.", choices: ["too","so","very","such"], answer: 1, explanations: ["✅ B (so) — 'So + adjective + that + result clause' is the correct structure: 'so hot that I burned my tongue.'","✘ A (too) — 'Too...to' is followed by an infinitive, not a 'that' clause.","✘ C (very) — 'Very...that' is not a grammatical structure.","✘ D (such) — 'Such' is used before a noun phrase: 'such hot coffee that...' — not directly before an adjective alone."] },
+  { section: "Section 1 · Vocabulary in Context", q: "Can you ______ me a favour and feed my cat while I'm away?", choices: ["make","do","give","take"], answer: 1, explanations: ["✅ B (do) — 'Do someone a favour' is the correct fixed collocation in English.","✘ A (make) — 'Make a favour' is incorrect; 'make' is used in 'make a request' or 'make a promise.'","✘ C (give) — 'Give a favour' is not standard English.","✘ D (take) — 'Take a favour' has no standard meaning in this context."] },
+  { section: "Section 1 · Vocabulary in Context", q: "He's always very ______ of other people's feelings and never says anything hurtful.", choices: ["rude","careless","aware","proud"], answer: 2, explanations: ["✅ C (aware) — Being aware of others' feelings and choosing kind words shows emotional awareness.","✘ A (rude) — Rude is the opposite — someone who says hurtful things.","✘ B (careless) — Careless people don't pay attention to others' feelings.","✘ D (proud) — Pride is about self-esteem, not sensitivity to others."] },
+  { section: "Section 1 · Vocabulary in Context", q: "I try to ______ at least 30 minutes of exercise even on my busiest days.", choices: ["put","take","fit","squeeze"], answer: 3, explanations: ["✅ D (squeeze) — 'Squeeze something into' a schedule means to fit it in despite being busy.","✘ A (put) — 'Put exercise into routine' is grammatically weak in this context.","✘ B (take) — 'Take...into routine' is not a standard expression.","✘ C (fit) — 'Fit...into' is possible, but 'squeeze in' is more natural for a tight schedule."] },
+  // SECTION 2: Grammar
+  { section: "Section 2 · Grammar", q: "She ______ to the gym three times a week to stay fit.", choices: ["go","goes","is going","went"], answer: 1, explanations: ["✅ B (goes) — 'Three times a week' = regular habit. Third-person singular simple present: goes.","✘ A (go) — Correct for I/you/we/they, not for she.","✘ C (is going) — Present continuous = happening right now, not a weekly habit.","✘ D (went) — Past simple = completed past action, not a current routine."] },
+  { section: "Section 2 · Grammar", q: "We ______ our project when the electricity suddenly went off.", choices: ["were finishing","finished","have finished","finish"], answer: 0, explanations: ["✅ A (were finishing) — Past continuous = action in progress when another event (power cut) interrupted it.","✘ B (finished) — Simple past here means the project was done before the power cut — contradicts the surprise.","✘ C (have finished) — Present perfect doesn't work with a clear past-time interruption.","✘ D (finish) — Simple present is for habits, not past narratives."] },
+  { section: "Section 2 · Grammar", q: "I ______ never tried sushi before. This is my first time!", choices: ["did","had","was","have"], answer: 3, explanations: ["✅ D (have) — 'Have never tried' = present perfect expressing a life experience up to now.","✘ A (did) — 'Did never tried' is grammatically incorrect.","✘ B (had) — Past perfect is for events before another past event, not experiences up to the present.","✘ C (was) — 'Was never tried' makes it passive, which changes the meaning entirely."] },
+  { section: "Section 2 · Grammar", q: "If it ______ tomorrow, we will cancel the picnic.", choices: ["will rain","rained","rains","is raining"], answer: 2, explanations: ["✅ C (rains) — Type 1 conditional: the if-clause uses simple present, not future tense.","✘ A (will rain) — 'Will' is not used in the if-clause of Type 1 conditionals.","✘ B (rained) — Past tense signals Type 2 (hypothetical), inconsistent with 'will cancel' in the main clause.","✘ D (is raining) — Present continuous implies it's already raining now, not a future condition."] },
+  { section: "Section 2 · Grammar", q: "You ______ use your phone during the exam. It's against the rules.", choices: ["mustn't","should","might","could"], answer: 0, explanations: ["✅ A (mustn't) — 'Mustn't' = strong prohibition. It is forbidden.","✘ B (should) — 'Should not' = soft advice or recommendation, not a strict rule.","✘ C (might) — 'Might' expresses possibility, not prohibition.","✘ D (could) — 'Could not' expresses inability or past possibility, not a rule."] },
+  { section: "Section 2 · Grammar", q: "He is ______ than his older brother — he's only 1.60 m tall.", choices: ["short","more short","the shortest","shorter"], answer: 3, explanations: ["✅ D (shorter) — Comparing two people uses the comparative form: adjective + -er.","✘ A (short) — Base form; not comparative.","✘ B (more short) — 'More' is for long adjectives (e.g., beautiful); short adjectives use -er.","✘ C (the shortest) — Superlative is for comparing three or more; here only two brothers are mentioned."] },
+  { section: "Section 2 · Grammar", q: "The movie had already started ______ we arrived at the cinema.", choices: ["before","when","while","after"], answer: 1, explanations: ["✅ B (when) — 'Had already started when we arrived' correctly links two past events, showing the movie started first.","✘ A (before) — 'Before we arrived' is grammatically possible, but 'when' is the more natural structure here.","✘ C (while) — 'While' suggests two simultaneous actions; here one clearly came before the other.","✘ D (after) — 'After we arrived' means the movie started after they got there — contradicts 'had already started.'"] },
+  { section: "Section 2 · Grammar", q: "This is the park ______ I used to play when I was young.", choices: ["who","which","where","whose"], answer: 2, explanations: ["✅ C (where) — 'Where' is the correct relative pronoun for places.","✘ A (who) — 'Who' refers to people, not places.","✘ B (which) — 'Which' refers to things and needs a preposition: 'in which I used to play.'","✘ D (whose) — 'Whose' shows possession; it doesn't work for a location."] },
+  { section: "Section 2 · Grammar", q: "She ______ call me last night, but she forgot.", choices: ["will","was going to","is going to","has to"], answer: 1, explanations: ["✅ B (was going to) — 'Was going to' = past intention that was not carried out.","✘ A (will) — 'Will call' is future tense, not a failed past intention.","✘ C (is going to) — Present future intention; doesn't fit the past context ('last night').","✘ D (has to) — 'Has to' expresses obligation, not an unfulfilled plan."] },
+  { section: "Section 2 · Grammar", q: "I ______ agree with you more! That's exactly what I was thinking.", choices: ["couldn't","shouldn't","wouldn't","mustn't"], answer: 0, explanations: ["✅ A (couldn't) — 'I couldn't agree more' is a fixed expression meaning 'I completely agree.'","✘ B (shouldn't) — 'Shouldn't agree more' is not a meaningful expression.","✘ C (wouldn't) — 'Wouldn't agree more' is not standard.","✘ D (mustn't) — 'Mustn't agree more' is grammatically odd and not an idiom."] },
+  { section: "Section 2 · Grammar", q: "I've been waiting for the bus ______ 45 minutes!", choices: ["since","during","for","in"], answer: 2, explanations: ["✅ C (for) — 'For' is used with a duration of time (45 minutes = a period, not a specific point).","✘ A (since) — 'Since' is followed by a specific point in time (e.g., since 3 o'clock).","✘ B (during) — 'During' goes with named periods (during class, during summer).","✘ D (in) — 'In' is for future timeframes (in 10 minutes) or general periods."] },
+  { section: "Section 2 · Grammar", q: "Look at those dark clouds! It ______ rain soon.", choices: ["is going to","will","would","should"], answer: 0, explanations: ["✅ A (is going to) — Visible evidence of something about to happen → 'be going to.'","✘ B (will) — 'Will' is for predictions without present evidence or spontaneous decisions.","✘ C (would) — 'Would' is for hypothetical or conditional situations.","✘ D (should) — 'Should' implies expectation or obligation, not an evidence-based prediction."] },
+  { section: "Section 2 · Grammar", q: "The test was ______ difficult ______ most students failed.", choices: ["too ... to","very ... that","such ... that","so ... that"], answer: 3, explanations: ["✅ D (so ... that) — 'So + adjective + that + result clause' is the correct structure.","✘ A (too ... to) — 'Too...to' uses an infinitive: 'too difficult to pass' — no 'that' clause.","✘ B (very ... that) — 'Very...that' is not a grammatical construction.","✘ C (such ... that) — 'Such...that' requires a noun phrase: 'such a difficult test that...' — not directly before the adjective."] },
+  { section: "Section 2 · Grammar", q: "Neither my sister ______ I enjoy watching horror movies.", choices: ["and","nor","or","but"], answer: 1, explanations: ["✅ B (nor) — 'Neither...nor' is the correct correlative conjunction pair for two negatives.","✘ A (and) — 'Neither...and' is not grammatically correct.","✘ C (or) — The correct pair is 'either...or'; 'neither...or' is non-standard.","✘ D (but) — 'Neither...but' is not a standard conjunction pair."] },
+  { section: "Section 2 · Grammar", q: "______ hard he tried, he couldn't open the jar.", choices: ["Although","No matter how","Despite","However"], answer: 1, explanations: ["✅ B (No matter how) — 'No matter how + adjective + subject + verb' is the correct concessive clause structure.","✘ A (Although) — 'Although' is followed by a full clause but doesn't directly precede 'hard he tried.'","✘ C (Despite) — 'Despite' is followed by a noun or gerund, not a full clause.","✘ D (However) — 'However hard he tried' is possible in formal English, but B is the most natural answer."] },
+  { section: "Section 2 · Grammar", q: "By the time I got to school, the first class ______ already.", choices: ["starts","is starting","started","had started"], answer: 3, explanations: ["✅ D (had started) — 'By the time' + past event = past perfect. The class started before you arrived.","✘ A (starts) — Simple present doesn't fit this past narrative.","✘ B (is starting) — Present continuous doesn't work in a past context.","✘ C (started) — Simple past doesn't clearly show the sequence (class started before arrival)."] },
+  { section: "Section 2 · Grammar", q: "My parents told me ______ out too late on school nights.", choices: ["not to stay","don't stay","to not stay","no staying"], answer: 0, explanations: ["✅ A (not to stay) — Reported speech instruction: 'told me + not to + verb.' This is the standard form.","✘ B (don't stay) — 'Don't stay' is direct speech, not reported speech.","✘ C (to not stay) — Splitting the infinitive this way is informal and less standard than 'not to stay.'","✘ D (no staying) — 'No + gerund' is used for signs/rules (e.g., No Smoking), not after 'told me.'"] },
+  { section: "Section 2 · Grammar", q: "I wish I ______ more time to practise before the school concert.", choices: ["have","will have","am having","had"], answer: 3, explanations: ["✅ D (had) — 'I wish + past simple' expresses a wish about the present that is contrary to reality.","✘ A (have) — 'I wish I have' is incorrect; 'wish' requires past tense for present unreal wishes.","✘ B (will have) — 'I wish + will' is generally not used in standard grammar.","✘ C (am having) — Present continuous doesn't work after 'wish' for unreal present situations."] },
+  // SECTION 3: Functional Language
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You want to suggest watching a movie with your friend tonight. You say:", choices: ["You must watch a movie with me.","Let's not watch a movie, okay?","Why don't we watch a movie tonight?","You should watch movies more often."], answer: 2, explanations: ["✅ C — 'Why don't we...?' is one of the most natural and friendly ways to make a suggestion.","✘ A — 'You must...' sounds like a command or strong obligation, not a friendly suggestion.","✘ B — 'Let's not...' proposes not doing something — the opposite of what you want.","✘ D — 'You should...' is advice about a general habit, not an invitation for tonight."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "Your classmate looks upset. You want to check if they're okay. You say:", choices: ["Is everything alright? You seem a bit down.","Why are you crying?","Stop looking so sad.","What's your problem today?"], answer: 0, explanations: ["✅ A — 'Is everything alright? You seem a bit down' is empathetic, kind, and non-intrusive.","✘ B — 'Why are you crying?' is abrupt and may feel accusatory.","✘ C — 'Stop looking so sad' is dismissive and insensitive.","✘ D — 'What's your problem?' sounds rude and confrontational."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You want to politely ask your teacher to explain something again. You say:", choices: ["Say it again, please.","Could you explain that once more? I didn't quite get it.","I don't understand anything you said.","Repeat that."], answer: 1, explanations: ["✅ B — 'Could you explain that once more?' is polite and appropriate for a teacher, with a reason given.","✘ A — 'Say it again, please' is too direct and slightly impolite to a teacher.","✘ C — 'I don't understand anything' sounds rude and exaggerated.","✘ D — 'Repeat that' is an abrupt command, not a polite request."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "A friend invites you to a party, but you already have plans. You say:", choices: ["No, I can't go.","I don't want to come to your party.","Maybe another time, I guess.","Thanks so much for inviting me, but I'm afraid I already have plans."], answer: 3, explanations: ["✅ D — Politely declines with appreciation and a clear reason — the ideal way to turn down an invitation.","✘ A — Too blunt with no politeness or explanation.","✘ B — Sounds rude and implies a personal dislike of the event.","✘ C — Vague and slightly dismissive; lacks a proper thank-you."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You accidentally knock over your friend's drink. You say:", choices: ["Oops, I'm so sorry about that! Let me help clean it up.","It was an accident!","That's not my fault.","You should be more careful."], answer: 0, explanations: ["✅ A — A proper apology expresses regret and offers to help: both elements are present here.","✘ B — Explains the situation but doesn't apologise.","✘ C — Denying responsibility when you clearly caused the spill is inappropriate.","✘ D — Telling your friend to be careful shifts blame onto the wrong person."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "Your friend says, 'I think pineapple on pizza is disgusting!' You fully agree. You say:", choices: ["Really? I love it!","That's your opinion, not mine.","I couldn't agree more. It completely ruins the pizza.","Maybe, but I'm not sure."], answer: 2, explanations: ["✅ C — 'I couldn't agree more' is a strong agreement expression, supported by a reason.","✘ A — This is a disagreement, not agreement.","✘ B — Neutral or dismissive; doesn't express agreement.","✘ D — Uncertain and uncommitted — not a clear agreement."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "A friend says, 'I'm so nervous about tomorrow's presentation.' You encourage them. You say:", choices: ["Don't worry! You've prepared well. You'll do great!","What if something goes wrong?","Yeah, presentations are really scary.","I wouldn't worry if I were you."], answer: 0, explanations: ["✅ A — Genuine encouragement: acknowledges the situation and gives a specific, positive reason for confidence.","✘ B — 'What if something goes wrong?' increases anxiety rather than calming it.","✘ C — Agrees with the anxiety and adds no encouragement.","✘ D — Dismisses their feelings without offering real support."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You want to borrow your friend's charger. You say:", choices: ["Give me your charger.","Do you mind if I borrow your charger for a bit?","I need your charger now.","Your charger, please."], answer: 1, explanations: ["✅ B — 'Do you mind if I borrow...?' is a natural and polite way to request permission.","✘ A — 'Give me...' is a command, not a polite request.","✘ C — 'I need it now' is demanding and impolite.","✘ D — Very blunt and incomplete as a request."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "A friend says, 'I think we should study every day during the holidays.' You partially disagree. You say:", choices: ["That's completely wrong.","Absolutely! Great idea!","I see your point, but I think we also need time to relax.","I don't think studying is important."], answer: 2, explanations: ["✅ C — 'I see your point, but...' politely acknowledges the other view before presenting yours.","✘ A — Too aggressive and dismissive.","✘ B — Full agreement, not partial disagreement.","✘ D — An extreme statement that dismisses the value of studying."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You bump into a friend you haven't seen in a long time. You say:", choices: ["Oh wow, it's been ages! How have you been?","Hello.","I know you.","You look different."], answer: 0, explanations: ["✅ A — 'It's been ages! How have you been?' shows genuine surprise and warmth — the natural reunion greeting.","✘ B — A plain 'Hello' is far too flat for meeting someone after a long absence.","✘ C — 'I know you' sounds cold and awkward.","✘ D — 'You look different' can sound critical and is not a warm greeting."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "A classmate asks you to do their homework for them. You refuse without being rude. You say:", choices: ["No way!","I'm too busy, go away.","That's not my problem.","Sorry, I can't do it for you, but I'm happy to help you understand it."], answer: 3, explanations: ["✅ D — Refusing while offering to help with understanding is both honest and kind.","✘ A — 'No way!' is blunt and unfriendly.","✘ B — 'Go away' is rude and dismissive.","✘ C — 'That's not my problem' is harsh and unhelpful."] },
+  { section: "Section 3 · Functional Language & Everyday Expressions", q: "You want to make a polite request at a coffee shop. You say:", choices: ["Give me a latte.","One latte, now.","Could I have a latte, please?","Latte. Make it fast."], answer: 2, explanations: ["✅ C — 'Could I have...please?' is the standard polite form for ordering or requesting.","✘ A — 'Give me...' is a direct command — too rude for a service situation.","✘ B — Dropping the verb and adding 'now' is abrupt and impolite.","✘ D — 'Make it fast' is rude and aggressive."] },
+];
+
+let current = 0;
+let selected = null;
+let checked = false;
+let correctCount = 0;
+let wrongCount = 0;
+
+const letters = ['A','B','C','D'];
+
+function renderQuestion() {
+  const q = questions[current];
+  selected = null;
+  checked = false;
+
+  document.getElementById('section-badge').textContent = q.section;
+  document.getElementById('q-number').textContent = `Question ${current + 1} of 50`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-text').textContent = `Question ${current + 1} of 50`;
+  const pct = Math.round((current / 50) * 100);
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('remain-count').textContent = 50 - current;
+
+  // Choices
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.innerHTML = `<span class="choice-letter">${letters[i]}</span><span>${c}</span>`;
+    btn.onclick = () => selectChoice(i, btn);
+    choicesEl.appendChild(btn);
+  });
+
+  // Hide feedback
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.querySelector('#feedback-title').textContent = '';
+  fb.querySelector('#explanation-list').innerHTML = '';
+
+  // Buttons
+  document.getElementById('check-btn').style.display = '';
+  document.getElementById('check-btn').disabled = true;
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function selectChoice(index, btn) {
+  if (checked) return;
+  selected = index;
+  document.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('check-btn').disabled = false;
+}
+
+function checkAnswer() {
+  if (selected === null || checked) return;
+  checked = true;
+  const q = questions[current];
+  const choices = document.querySelectorAll('.choice');
+  choices.forEach(b => b.classList.add('disabled'));
+
+  const isCorrect = selected === q.answer;
+  if (isCorrect) {
+    correctCount++;
+    choices[selected].classList.add('correct');
+  } else {
+    wrongCount++;
+    choices[selected].classList.add('wrong');
+    choices[q.answer].classList.add('correct');
+  }
+
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrongCount;
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback visible ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  document.getElementById('feedback-title').textContent = isCorrect ? '✅ Correct!' : `❌ Incorrect — The correct answer is ${letters[q.answer]}: ${q.choices[q.answer]}`;
+
+  const expList = document.getElementById('explanation-list');
+  expList.innerHTML = '';
+  q.explanations.forEach(e => {
+    const li = document.createElement('li');
+    li.textContent = e;
+    expList.appendChild(li);
+  });
+
+  document.getElementById('check-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display = '';
+  document.getElementById('next-btn').textContent = current < 49 ? 'Next Question →' : 'See Results 🎓';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= 50) {
+    showResults();
+    return;
+  }
+  const card = document.getElementById('quiz-card');
+  card.style.animation = 'none';
+  requestAnimationFrame(() => {
+    card.style.animation = '';
+    renderQuestion();
+  });
+}
+
+function showResults() {
+  document.getElementById('quiz-card').style.display = 'none';
+  document.querySelector('.progress-wrap').style.display = 'none';
+  document.querySelector('.score-bar').style.display = 'none';
+  const results = document.getElementById('results');
+  results.classList.add('visible');
+
+  const pct = Math.round((correctCount / 50) * 100);
+  document.getElementById('final-score').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = correctCount;
+  document.getElementById('res-wrong').textContent = wrongCount;
+  document.getElementById('res-skipped').textContent = 50 - correctCount - wrongCount;
+
+  let emoji = '🎉';
+  if (pct >= 90) emoji = '🏆';
+  else if (pct >= 70) emoji = '🎉';
+  else if (pct >= 50) emoji = '💪';
+  else emoji = '📚';
+  document.getElementById('results-emoji').textContent = emoji;
+
+  // Progress
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-pct').textContent = '100%';
+}
+
+function restartQuiz() {
+  current = 0; correctCount = 0; wrongCount = 0;
+  document.getElementById('correct-count').textContent = '0';
+  document.getElementById('wrong-count').textContent = '0';
+  document.getElementById('remain-count').textContent = '50';
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('quiz-card').style.display = '';
+  document.querySelector('.progress-wrap').style.display = '';
+  document.querySelector('.score-bar').style.display = '';
+  renderQuestion();
+}
+
+// Init
+renderQuestion();
+</script>
+</body>
+</html>
